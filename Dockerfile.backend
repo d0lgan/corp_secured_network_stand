@@ -1,0 +1,21 @@
+FROM golang:1.22-alpine AS builder
+WORKDIR /app
+RUN apk add --no-cache git ca-certificates
+COPY go.mod ./
+COPY go.sum* ./
+COPY . .
+RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
+
+# Runtime — оставляем golang:1.22-alpine, чтобы внутри контейнера
+# работали `go build ./...` и `goose` (нужно для проверочных команд
+# и для отладки в духе `docker compose exec backend`).
+FROM golang:1.22-alpine
+RUN apk add --no-cache ca-certificates docker-cli tzdata && \
+    go install github.com/pressly/goose/v3/cmd/goose@v3.22.1 && \
+    mv /go/bin/goose /usr/local/bin/goose
+WORKDIR /app
+COPY . /app
+RUN go mod tidy
+COPY --from=builder /out/server /usr/local/bin/server
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/server"]

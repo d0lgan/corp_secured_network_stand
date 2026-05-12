@@ -1,0 +1,27 @@
+# Secrets / env
+.env
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Go
+bin/
+vendor/
+*.exe
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Docs artifacts (бинарь видео — не в git)
+docs/demo-stand.mp4
+docs/screenshots/*.png
+
+# Optional caches
+.cache/
+.tmp/

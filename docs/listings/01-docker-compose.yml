@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: csns_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vpn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vpn}
+      POSTGRES_DB: ${POSTGRES_DB:-vpn}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vpn} -d ${POSTGRES_DB:-vpn}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  xray:
+    image: teddysun/xray:latest
+    container_name: xray
+    restart: unless-stopped
+    environment:
+      XRAY_REALITY_PRIVATE_KEY: ${XRAY_REALITY_PRIVATE_KEY}
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./xray/config.json:/etc/xray/config.json:rw
+      - ./xray/entrypoint.sh:/usr/local/bin/csns-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/csns-entrypoint.sh"]
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: csns_backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      xray:
+        condition: service_started
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./xray/config.json:/etc/xray/config.json:rw
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: csns_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  pg_data:
