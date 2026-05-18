@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"corp_secured_network_stand/internal/domain"
 	"corp_secured_network_stand/internal/repository/db"
@@ -29,7 +30,7 @@ func New(q *db.Queries, cfg *ConfigManager, reload *Reloader, params URLParams, 
 	return &Service{q: q, cfg: cfg, reload: reload, params: params, auditor: auditor, log: log}
 }
 
-func (s *Service) IssueClient(ctx context.Context, userID uuid.UUID, actor string) (db.XrayClient, error) {
+func (s *Service) IssueClient(ctx context.Context, userID uuid.UUID, actor string, policyID *int32) (db.XrayClient, error) {
 	user, err := s.q.GetUserByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -48,6 +49,17 @@ func (s *Service) IssueClient(ctx context.Context, userID uuid.UUID, actor strin
 		return db.XrayClient{}, err
 	}
 
+	policyArg := pgtype.Int4{Valid: false}
+	if policyID != nil {
+		if _, err := s.q.GetPolicy(ctx, *policyID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return db.XrayClient{}, fmt.Errorf("policy_id %d not found", *policyID)
+			}
+			return db.XrayClient{}, err
+		}
+		policyArg = pgtype.Int4{Int32: *policyID, Valid: true}
+	}
+
 	clientUUID := uuid.New()
 	token, err := generateToken(32)
 	if err != nil {
@@ -62,6 +74,7 @@ func (s *Service) IssueClient(ctx context.Context, userID uuid.UUID, actor strin
 		Email:             domain.PgText(email),
 		ShortID:           domain.PgText(s.params.ShortID),
 		SubscriptionToken: domain.PgText(token),
+		PolicyID:          policyArg,
 	})
 	if err != nil {
 		return db.XrayClient{}, err
@@ -77,16 +90,20 @@ func (s *Service) IssueClient(ctx context.Context, userID uuid.UUID, actor strin
 		return db.XrayClient{}, fmt.Errorf("reload xray: %w", err)
 	}
 
+	details := map[string]any{
+		"client_id":   created.ID.String(),
+		"client_uuid": clientUUID.String(),
+		"email":       email,
+	}
+	if policyID != nil {
+		details["policy_id"] = *policyID
+	}
 	s.auditor.Log(ctx, services.Event{
 		Actor:        actor,
 		TargetUserID: &userID,
 		EventType:    "client_created",
 		Result:       "success",
-		Details: map[string]any{
-			"client_id":   created.ID.String(),
-			"client_uuid": clientUUID.String(),
-			"email":       email,
-		},
+		Details:      details,
 	})
 
 	return created, nil

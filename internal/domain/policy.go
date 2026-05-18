@@ -15,7 +15,7 @@ type CreatePolicyRequest struct {
 	AllowedNetworks []string `json:"allowed_networks"`
 }
 
-type UpdatePolicyRequest struct {
+type UpdatePolicyRequest struct {	
 	Name            string   `json:"name"`
 	Description     string   `json:"description"`
 	AllowedNetworks []string `json:"allowed_networks"`

@@ -68,4 +68,5 @@ type XrayClient struct {
 	Status            string             `json:"status"`
 	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
 	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+	PolicyID          pgtype.Int4        `json:"policy_id"`
 }

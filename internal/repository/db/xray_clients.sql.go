@@ -13,9 +13,9 @@ import (
 )
 
 const createXrayClient = `-- name: CreateXrayClient :one
-INSERT INTO xray_clients (user_id, client_uuid, flow, email, short_id, subscription_token)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at
+INSERT INTO xray_clients (user_id, client_uuid, flow, email, short_id, subscription_token, policy_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at, policy_id
 `
 
 type CreateXrayClientParams struct {
@@ -25,6 +25,7 @@ type CreateXrayClientParams struct {
 	Email             pgtype.Text `json:"email"`
 	ShortID           pgtype.Text `json:"short_id"`
 	SubscriptionToken pgtype.Text `json:"subscription_token"`
+	PolicyID          pgtype.Int4 `json:"policy_id"`
 }
 
 func (q *Queries) CreateXrayClient(ctx context.Context, arg CreateXrayClientParams) (XrayClient, error) {
@@ -35,6 +36,7 @@ func (q *Queries) CreateXrayClient(ctx context.Context, arg CreateXrayClientPara
 		arg.Email,
 		arg.ShortID,
 		arg.SubscriptionToken,
+		arg.PolicyID,
 	)
 	var i XrayClient
 	err := row.Scan(
@@ -48,12 +50,13 @@ func (q *Queries) CreateXrayClient(ctx context.Context, arg CreateXrayClientPara
 		&i.Status,
 		&i.IssuedAt,
 		&i.RevokedAt,
+		&i.PolicyID,
 	)
 	return i, err
 }
 
 const getXrayClientByID = `-- name: GetXrayClientByID :one
-SELECT id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at FROM xray_clients WHERE id = $1
+SELECT id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at, policy_id FROM xray_clients WHERE id = $1
 `
 
 func (q *Queries) GetXrayClientByID(ctx context.Context, id uuid.UUID) (XrayClient, error) {
@@ -70,12 +73,13 @@ func (q *Queries) GetXrayClientByID(ctx context.Context, id uuid.UUID) (XrayClie
 		&i.Status,
 		&i.IssuedAt,
 		&i.RevokedAt,
+		&i.PolicyID,
 	)
 	return i, err
 }
 
 const getXrayClientByToken = `-- name: GetXrayClientByToken :one
-SELECT id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at FROM xray_clients WHERE subscription_token = $1
+SELECT id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at, policy_id FROM xray_clients WHERE subscription_token = $1
 `
 
 func (q *Queries) GetXrayClientByToken(ctx context.Context, subscriptionToken pgtype.Text) (XrayClient, error) {
@@ -92,12 +96,13 @@ func (q *Queries) GetXrayClientByToken(ctx context.Context, subscriptionToken pg
 		&i.Status,
 		&i.IssuedAt,
 		&i.RevokedAt,
+		&i.PolicyID,
 	)
 	return i, err
 }
 
 const getXrayClientByUserID = `-- name: GetXrayClientByUserID :one
-SELECT id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at FROM xray_clients
+SELECT id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at, policy_id FROM xray_clients
 WHERE user_id = $1 AND status = 'active'
 ORDER BY issued_at DESC
 LIMIT 1
@@ -117,6 +122,7 @@ func (q *Queries) GetXrayClientByUserID(ctx context.Context, userID pgtype.UUID)
 		&i.Status,
 		&i.IssuedAt,
 		&i.RevokedAt,
+		&i.PolicyID,
 	)
 	return i, err
 }
@@ -131,6 +137,7 @@ SELECT
     xc.short_id,
     xc.subscription_token,
     xc.status,
+    xc.policy_id,
     xc.issued_at,
     xc.revoked_at,
     u.username
@@ -148,6 +155,7 @@ type ListXrayClientsRow struct {
 	ShortID           pgtype.Text        `json:"short_id"`
 	SubscriptionToken pgtype.Text        `json:"subscription_token"`
 	Status            string             `json:"status"`
+	PolicyID          pgtype.Int4        `json:"policy_id"`
 	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
 	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
 	Username          pgtype.Text        `json:"username"`
@@ -171,6 +179,7 @@ func (q *Queries) ListXrayClients(ctx context.Context) ([]ListXrayClientsRow, er
 			&i.ShortID,
 			&i.SubscriptionToken,
 			&i.Status,
+			&i.PolicyID,
 			&i.IssuedAt,
 			&i.RevokedAt,
 			&i.Username,
@@ -189,7 +198,7 @@ const revokeXrayClient = `-- name: RevokeXrayClient :one
 UPDATE xray_clients
 SET status = 'revoked', revoked_at = NOW()
 WHERE id = $1
-RETURNING id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at
+RETURNING id, user_id, client_uuid, flow, email, short_id, subscription_token, status, issued_at, revoked_at, policy_id
 `
 
 func (q *Queries) RevokeXrayClient(ctx context.Context, id uuid.UUID) (XrayClient, error) {
@@ -206,6 +215,7 @@ func (q *Queries) RevokeXrayClient(ctx context.Context, id uuid.UUID) (XrayClien
 		&i.Status,
 		&i.IssuedAt,
 		&i.RevokedAt,
+		&i.PolicyID,
 	)
 	return i, err
 }

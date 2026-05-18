@@ -17,10 +17,18 @@ type XrayClientDTO struct {
 	Flow              string     `json:"flow"`
 	ShortID           string     `json:"short_id,omitempty"`
 	Status            string     `json:"status"`
+	PolicyID          *int32     `json:"policy_id,omitempty"`
 	SubscriptionURL   string     `json:"subscription_url,omitempty"`
 	SubscriptionToken string     `json:"subscription_token,omitempty"`
 	IssuedAt          time.Time  `json:"issued_at"`
 	RevokedAt         *time.Time `json:"revoked_at,omitempty"`
+}
+
+// IssueClientRequest — необязательное тело запроса POST /xray/clients/issue/:user_id.
+// Если policy_id указан, выпускаемый клиент будет привязан к этой политике;
+// валидация существования политики выполняется в xray.Service.IssueClient.
+type IssueClientRequest struct {
+	PolicyID *int32 `json:"policy_id,omitempty"`
 }
 
 func ToXrayClientDTO(c db.XrayClient, username string) XrayClientDTO {
@@ -35,6 +43,10 @@ func ToXrayClientDTO(c db.XrayClient, username string) XrayClientDTO {
 		Status:            c.Status,
 		SubscriptionToken: TextOr(c.SubscriptionToken),
 		IssuedAt:          c.IssuedAt.Time,
+	}
+	if c.PolicyID.Valid {
+		v := c.PolicyID.Int32
+		dto.PolicyID = &v
 	}
 	if c.RevokedAt.Valid {
 		t := c.RevokedAt.Time
@@ -55,6 +67,10 @@ func ToXrayClientDTOFromList(r db.ListXrayClientsRow) XrayClientDTO {
 		Status:            r.Status,
 		SubscriptionToken: TextOr(r.SubscriptionToken),
 		IssuedAt:          r.IssuedAt.Time,
+	}
+	if r.PolicyID.Valid {
+		v := r.PolicyID.Int32
+		dto.PolicyID = &v
 	}
 	if r.RevokedAt.Valid {
 		t := r.RevokedAt.Time

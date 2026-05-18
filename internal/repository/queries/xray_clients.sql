@@ -1,6 +1,6 @@
 -- name: CreateXrayClient :one
-INSERT INTO xray_clients (user_id, client_uuid, flow, email, short_id, subscription_token)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO xray_clients (user_id, client_uuid, flow, email, short_id, subscription_token, policy_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING *;
 
 -- name: GetXrayClientByID :one
@@ -25,6 +25,7 @@ SELECT
     xc.short_id,
     xc.subscription_token,
     xc.status,
+    xc.policy_id,
     xc.issued_at,
     xc.revoked_at,
     u.username

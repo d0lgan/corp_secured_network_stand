@@ -5,7 +5,13 @@
       "port": 8443,
       "protocol": "vless",
       "settings": {
-        "clients": [],
+        "clients": [
+          {
+            "email": "user1@vpn",
+            "flow": "xtls-rprx-vision",
+            "id": "fcf226c9-4a71-4e45-a5c4-57d8384dcd3b"
+          }
+        ],
         "decryption": "none"
       },
       "sniffing": {
@@ -18,10 +24,10 @@
       "streamSettings": {
         "network": "tcp",
         "realitySettings": {
-          "dest": "www.microsoft.com:443",
+          "dest": "gateway.icloud.com:443",
           "privateKey": "${XRAY_REALITY_PRIVATE_KEY}",
           "serverNames": [
-            "www.microsoft.com"
+            "gateway.icloud.com"
           ],
           "shortIds": [
             ""

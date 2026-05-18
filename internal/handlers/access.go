@@ -66,7 +66,23 @@ func (h *AccessHandler) List(c *fiber.Ctx) error {
 	if s := c.Query("status"); s != "" {
 		statusArg = pgtype.Text{String: s, Valid: true}
 	}
-	rows, err := h.q.ListAccessRequests(c.Context(), statusArg)
+
+	var (
+		rows []db.AccessRequest
+		err  error
+	)
+	if middleware.CurrentRole(c) == "user" {
+		user := middleware.CurrentUser(c)
+		if user == nil {
+			return fiber.NewError(fiber.StatusUnauthorized, "not authenticated")
+		}
+		rows, err = h.q.ListAccessRequestsByRequester(c.Context(), db.ListAccessRequestsByRequesterParams{
+			RequestedBy: domain.PgUUID(user.ID),
+			Status:      statusArg,
+		})
+	} else {
+		rows, err = h.q.ListAccessRequests(c.Context(), statusArg)
+	}
 	if err != nil {
 		return err
 	}

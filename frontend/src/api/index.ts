@@ -88,8 +88,9 @@ export const xray = {
       throw err
     }
   },
-  async issue(userId: string): Promise<XrayClient> {
-    const { data } = await client.post(`/xray/clients/issue/${userId}`)
+  async issue(userId: string, payload: { policy_id?: number } = {}): Promise<XrayClient> {
+    const body = payload.policy_id ? { policy_id: payload.policy_id } : undefined
+    const { data } = await client.post(`/xray/clients/issue/${userId}`, body)
     return data.client
   },
   async revoke(id: string): Promise<void> {

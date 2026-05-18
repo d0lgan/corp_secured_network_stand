@@ -1,0 +1,19 @@
+%% Рис. 2.4.1 — упрощённая последовательность выпуска VLESS-клиента
+%% Источник правды: internal/services/xray/service.go → IssueClient
+%% Версия проекта: a5426e9
+sequenceDiagram
+    autonumber
+    actor A as Администратор
+    participant W as WebUI (Vue 3)
+    participant B as Backend (Go + Fiber)
+    participant D as PostgreSQL
+    participant X as XRay-core
+
+    A->>W: Открыл «VLESS-клиенты», выбрал пользователя, «Выпустить»
+    W->>B: POST /api/v1/xray/clients/issue/:user_id
+    B->>D: INSERT INTO xray_clients (user_id, client_uuid, ...)
+    B->>X: Дописать клиента в xray/config.json и перезапустить контейнер
+    X-->>B: Контейнер поднялся (HTTP 204 от docker API)
+    B->>D: INSERT INTO audit_log (event_type='client_created')
+    B-->>W: 201 Created + ссылка на /url и /qr
+    W-->>A: Диалог с QR-кодом и vless://-ссылкой

@@ -2,8 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
-import { xray, users as usersApi } from '@/api'
-import type { User, XrayClient } from '@/types/api'
+import { xray, users as usersApi, policies as policiesApi } from '@/api'
+import type { Policy, User, XrayClient } from '@/types/api'
 
 const rows = ref<XrayClient[]>([])
 const allUsers = ref<User[]>([])
@@ -12,6 +12,8 @@ const issueDialog = ref(false)
 const qrDialog = ref(false)
 const issuing = ref(false)
 const selectedUserId = ref<string | null>(null)
+const selectedPolicyId = ref<number | null>(null)
+const policyOptions = ref<{ label: string; value: number }[]>([])
 const qrUrl = ref<string | null>(null)
 const subUrl = ref('')
 const toast = useToast()
@@ -41,7 +43,14 @@ async function openIssue() {
   try {
     allUsers.value = await usersApi.list()
   } catch (_) { /* ignore */ }
+  try {
+    const list = await policiesApi.list()
+    policyOptions.value = list.map((p: Policy) => ({ label: p.name, value: p.id }))
+  } catch (_) {
+    policyOptions.value = []
+  }
   selectedUserId.value = null
+  selectedPolicyId.value = null
   issueDialog.value = true
 }
 
@@ -49,7 +58,10 @@ async function issue() {
   if (!selectedUserId.value) return
   issuing.value = true
   try {
-    await xray.issue(selectedUserId.value)
+    await xray.issue(
+      selectedUserId.value,
+      selectedPolicyId.value ? { policy_id: selectedPolicyId.value } : {},
+    )
     toast.add({ severity: 'success', summary: 'Клиент выпущен', life: 2500 })
     issueDialog.value = false
     await refresh()
@@ -144,6 +156,8 @@ onMounted(refresh)
       <div class="flex flex-col gap-3">
         <p class="text-sm text-slate-600">Выберите активного пользователя:</p>
         <Dropdown v-model="selectedUserId" :options="candidates" option-label="label" option-value="value" placeholder="Пользователь" filter />
+        <p class="text-sm text-slate-600 mt-2">Политика доступа (опционально):</p>
+        <Dropdown v-model="selectedPolicyId" :options="policyOptions" option-label="label" option-value="value" placeholder="Без политики" show-clear />
       </div>
       <template #footer>
         <Button label="Отмена" severity="secondary" outlined @click="issueDialog = false" />

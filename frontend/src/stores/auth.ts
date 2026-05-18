@@ -1,3 +1,8 @@
+// FIXME(security): JWT хранится в localStorage — упрощение для стенда.
+// Направление развития: бэкенд должен отдавать токен в Set-Cookie
+// (HttpOnly + Secure + SameSite=Strict), а здесь — убрать обращения
+// к localStorage и доверять автоматической отправке cookie. Симметрично —
+// см. FIXME в internal/handlers/auth.go.
 import { defineStore } from 'pinia'
 import { auth as authApi } from '@/api'
 import type { User } from '@/types/api'

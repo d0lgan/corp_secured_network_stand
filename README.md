@@ -192,7 +192,7 @@ ER-диаграмма и описание сущностей — [docs/db-schema
 | `XRAY_REALITY_PUBLIC_KEY`   | —                                              | Публичный ключ (pbk в subscription URL)     |
 | `XRAY_SERVER_HOST`          | `127.0.0.1`                                    | Хост в subscription URL                     |
 | `XRAY_SERVER_PORT`          | `8443`                                         | Порт XRay inbound                           |
-| `XRAY_SNI`                  | `www.microsoft.com`                            | SNI Reality (используется в URL и сервере)  |
+| `XRAY_SNI`                  | `gateway.icloud.com`                           | SNI Reality (используется в URL и сервере). На стенде применён публично доступный HTTPS-ресурс с валидным TLS-сертификатом и стабильной отзывчивостью в РФ-сегменте; при необходимости можно заменить на любой другой подходящий ресурс. |
 | `XRAY_SHORT_ID`             | (пусто)                                        | Reality shortId (опционально)               |
 
 Свежие ключи Reality: `docker run --rm teddysun/xray xray x25519`.

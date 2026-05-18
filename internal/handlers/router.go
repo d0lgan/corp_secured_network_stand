@@ -53,7 +53,7 @@ func SetupRoutes(app *fiber.App, deps Deps) {
 	// access requests
 	accessH := NewAccessHandler(deps.Queries, deps.Auditor)
 	auth.Post("/access-requests", accessH.Create)
-	auth.Get("/access-requests", middleware.RequireRole("admin", "manager", "auditor"), accessH.List)
+	auth.Get("/access-requests", accessH.List)
 	auth.Post("/access-requests/:id/approve", middleware.RequireRole("admin", "manager"), accessH.Approve)
 	auth.Post("/access-requests/:id/reject", middleware.RequireRole("admin", "manager"), accessH.Reject)
 

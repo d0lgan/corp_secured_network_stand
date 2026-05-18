@@ -23,6 +23,12 @@ func NewAuthHandler(q *db.Queries, jwt *auth.JWTService, a *services.Auditor) *A
 	return &AuthHandler{q: q, jwt: jwt, auditor: a}
 }
 
+// FIXME(security): token сейчас отдаётся в JSON-теле и хранится фронтом
+// в localStorage — это упрощение для стенда, но открывает поверхность XSS.
+// Направление развития: переключить выдачу на Set-Cookie с флагами
+// HttpOnly + Secure + SameSite=Strict и парсить токен на стороне backend
+// из cookie, а не из заголовка Authorization. Симметрично — убрать
+// чтение/запись localStorage в frontend/src/stores/auth.ts.
 func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	var req domain.LoginRequest
 	if err := c.BodyParser(&req); err != nil {

@@ -1,0 +1,148 @@
+=== bench: 2026-05-18T11:41:54Z ===
+
+--- GET /api/v1/health (без auth) ---
+command: hey -n 5000 -c 50 -m GET http://localhost:8080/api/v1/health
+
+Summary:
+  Total:	0.0875 secs
+  Slowest:	0.0134 secs
+  Fastest:	0.0001 secs
+  Average:	0.0008 secs
+  Requests/sec:	57170.6048
+  
+  Total data:	225000 bytes
+  Size/request:	45 bytes
+
+Response time histogram:
+  0.000 [1]	|
+  0.001 [4276]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.003 [646]	|■■■■■■
+  0.004 [25]	|
+  0.005 [12]	|
+  0.007 [19]	|
+  0.008 [17]	|
+  0.009 [3]	|
+  0.011 [0]	|
+  0.012 [0]	|
+  0.013 [1]	|
+
+
+Latency distribution:
+  10%% in 0.0002 secs
+  25%% in 0.0004 secs
+  50%% in 0.0006 secs
+  75%% in 0.0011 secs
+  90%% in 0.0016 secs
+  95%% in 0.0018 secs
+  99%% in 0.0045 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0000 secs, 0.0000 secs, 0.0019 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0015 secs
+  req write:	0.0000 secs, 0.0000 secs, 0.0015 secs
+  resp wait:	0.0005 secs, 0.0000 secs, 0.0126 secs
+  resp read:	0.0002 secs, 0.0000 secs, 0.0031 secs
+
+Status code distribution:
+  [200]	5000 responses
+
+
+
+
+--- GET /api/v1/users (admin token) ---
+command: hey -n 2000 -c 20 -m GET -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjVkZGQ5ZS05OTg4LTQ1MzgtODIyYi01Y2JkYzczNGZiYzIiLCJleHAiOjE3NzkxOTA5MTQsImlhdCI6MTc3OTEwNDUxNCwidXNlcm5hbWUiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiJ9.H-3pXC1fOTJ5JL6k5LW5V8Vle14k3_1s7cLSimySWSo http://localhost:8080/api/v1/users
+
+Summary:
+  Total:	0.0871 secs
+  Slowest:	0.0132 secs
+  Fastest:	0.0001 secs
+  Average:	0.0008 secs
+  Requests/sec:	22966.9348
+  
+  Total data:	1122000 bytes
+  Size/request:	561 bytes
+
+Response time histogram:
+  0.000 [1]	|
+  0.001 [1928]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.003 [47]	|■
+  0.004 [6]	|
+  0.005 [2]	|
+  0.007 [1]	|
+  0.008 [1]	|
+  0.009 [3]	|
+  0.011 [7]	|
+  0.012 [2]	|
+  0.013 [2]	|
+
+
+Latency distribution:
+  10%% in 0.0005 secs
+  25%% in 0.0006 secs
+  50%% in 0.0007 secs
+  75%% in 0.0009 secs
+  90%% in 0.0011 secs
+  95%% in 0.0014 secs
+  99%% in 0.0038 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0000 secs, 0.0000 secs, 0.0005 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0004 secs
+  req write:	0.0000 secs, 0.0000 secs, 0.0011 secs
+  resp wait:	0.0007 secs, 0.0001 secs, 0.0129 secs
+  resp read:	0.0000 secs, 0.0000 secs, 0.0009 secs
+
+Status code distribution:
+  [200]	2000 responses
+
+
+
+
+--- GET /api/v1/audit?limit=50 (admin token) ---
+command: hey -n 2000 -c 20 -m GET -H Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjVkZGQ5ZS05OTg4LTQ1MzgtODIyYi01Y2JkYzczNGZiYzIiLCJleHAiOjE3NzkxOTA5MTQsImlhdCI6MTc3OTEwNDUxNCwidXNlcm5hbWUiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiJ9.H-3pXC1fOTJ5JL6k5LW5V8Vle14k3_1s7cLSimySWSo http://localhost:8080/api/v1/audit?limit=50
+
+Summary:
+  Total:	0.1255 secs
+  Slowest:	0.0044 secs
+  Fastest:	0.0004 secs
+  Average:	0.0012 secs
+  Requests/sec:	15936.6631
+  
+  Total data:	6048000 bytes
+  Size/request:	3024 bytes
+
+Response time histogram:
+  0.000 [1]	|
+  0.001 [223]	|■■■■■■■■■■
+  0.001 [902]	|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.002 [562]	|■■■■■■■■■■■■■■■■■■■■■■■■■
+  0.002 [181]	|■■■■■■■■
+  0.002 [85]	|■■■■
+  0.003 [17]	|■
+  0.003 [10]	|
+  0.004 [12]	|■
+  0.004 [4]	|
+  0.004 [3]	|
+
+
+Latency distribution:
+  10%% in 0.0007 secs
+  25%% in 0.0009 secs
+  50%% in 0.0011 secs
+  75%% in 0.0014 secs
+  90%% in 0.0018 secs
+  95%% in 0.0021 secs
+  99%% in 0.0032 secs
+
+Details (average, fastest, slowest):
+  DNS+dialup:	0.0000 secs, 0.0000 secs, 0.0006 secs
+  DNS-lookup:	0.0000 secs, 0.0000 secs, 0.0003 secs
+  req write:	0.0000 secs, 0.0000 secs, 0.0006 secs
+  resp wait:	0.0011 secs, 0.0003 secs, 0.0033 secs
+  resp read:	0.0001 secs, 0.0000 secs, 0.0011 secs
+
+Status code distribution:
+  [200]	2000 responses
+
+
+

@@ -16,6 +16,12 @@ SELECT * FROM access_requests
 WHERE (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status')::text)
 ORDER BY created_at DESC;
 
+-- name: ListAccessRequestsByRequester :many
+SELECT * FROM access_requests
+WHERE requested_by = $1
+  AND (sqlc.narg('status')::text IS NULL OR status = sqlc.narg('status')::text)
+ORDER BY created_at DESC;
+
 -- name: ApproveAccessRequest :one
 UPDATE access_requests
 SET status = 'approved', approved_by = $2

@@ -34,7 +34,17 @@ func (h *XrayHandler) Issue(c *fiber.Ctx) error {
 	if actor != nil {
 		actorName = actor.Username
 	}
-	client, err := h.svc.IssueClient(c.Context(), userID, actorName)
+
+	// Тело запроса не обязательно: пустой POST по-прежнему допустим,
+	// policy_id — опциональная привязка к политике доступа.
+	var req domain.IssueClientRequest
+	if len(c.Body()) > 0 {
+		if err := c.BodyParser(&req); err != nil {
+			return fiber.NewError(fiber.StatusBadRequest, "invalid body")
+		}
+	}
+
+	client, err := h.svc.IssueClient(c.Context(), userID, actorName, req.PolicyID)
 	if err != nil {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}

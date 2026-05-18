@@ -33,6 +33,7 @@ type Querier interface {
 	GetXrayClientByToken(ctx context.Context, subscriptionToken pgtype.Text) (XrayClient, error)
 	GetXrayClientByUserID(ctx context.Context, userID pgtype.UUID) (XrayClient, error)
 	ListAccessRequests(ctx context.Context, status pgtype.Text) ([]AccessRequest, error)
+	ListAccessRequestsByRequester(ctx context.Context, arg ListAccessRequestsByRequesterParams) ([]AccessRequest, error)
 	ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]AuditLog, error)
 	ListPolicies(ctx context.Context) ([]Policy, error)
 	ListRoles(ctx context.Context) ([]Role, error)

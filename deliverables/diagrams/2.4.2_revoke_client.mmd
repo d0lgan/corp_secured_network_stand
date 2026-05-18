@@ -1,0 +1,19 @@
+%% Рис. 2.4.2 — упрощённая последовательность отзыва VLESS-клиента
+%% Источник правды: internal/services/xray/service.go → RevokeClient
+%% Версия проекта: a5426e9
+sequenceDiagram
+    autonumber
+    actor A as Администратор
+    participant W as WebUI (Vue 3)
+    participant B as Backend (Go + Fiber)
+    participant X as XRay-core
+    participant D as PostgreSQL
+
+    A->>W: Кнопка «Отозвать» → подтверждение в диалоге
+    W->>B: POST /api/v1/xray/clients/:id/revoke
+    B->>X: Удалить клиента из xray/config.json и перезапустить контейнер
+    X-->>B: Контейнер поднялся, активных клиентов меньше на 1
+    B->>D: UPDATE xray_clients SET status='revoked', revoked_at=now()
+    B->>D: INSERT INTO audit_log (event_type='client_revoked')
+    B-->>W: 200 OK
+    W-->>A: Toast «Отозван», обновление таблицы

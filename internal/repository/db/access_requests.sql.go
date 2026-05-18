@@ -148,6 +148,49 @@ func (q *Queries) ListAccessRequests(ctx context.Context, status pgtype.Text) ([
 	return items, nil
 }
 
+const listAccessRequestsByRequester = `-- name: ListAccessRequestsByRequester :many
+SELECT id, user_id, requested_by, approved_by, purpose, requested_resources, valid_from, valid_until, status, created_at FROM access_requests
+WHERE requested_by = $1
+  AND ($2::text IS NULL OR status = $2::text)
+ORDER BY created_at DESC
+`
+
+type ListAccessRequestsByRequesterParams struct {
+	RequestedBy pgtype.UUID `json:"requested_by"`
+	Status      pgtype.Text `json:"status"`
+}
+
+func (q *Queries) ListAccessRequestsByRequester(ctx context.Context, arg ListAccessRequestsByRequesterParams) ([]AccessRequest, error) {
+	rows, err := q.db.Query(ctx, listAccessRequestsByRequester, arg.RequestedBy, arg.Status)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AccessRequest{}
+	for rows.Next() {
+		var i AccessRequest
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.RequestedBy,
+			&i.ApprovedBy,
+			&i.Purpose,
+			&i.RequestedResources,
+			&i.ValidFrom,
+			&i.ValidUntil,
+			&i.Status,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rejectAccessRequest = `-- name: RejectAccessRequest :one
 UPDATE access_requests
 SET status = 'rejected', approved_by = $2

@@ -1,6 +1,6 @@
 .PHONY: up down logs psql db-status db-reset migrate-up migrate-down sqlc-gen run-back run-front e2e-step3 e2e-step4 e2e-step5 e2e-final
 
-DB_URL ?= postgres://postgres:postgres@localhost:5432/vpn_admin?sslmode=disable
+DB_URL ?= postgres://postgres:postgres@localhost:15432/vpn_admin?sslmode=disable
 
 up:
 	docker compose up -d

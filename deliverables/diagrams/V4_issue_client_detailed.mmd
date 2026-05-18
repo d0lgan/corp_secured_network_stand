@@ -1,0 +1,72 @@
+%% Рис. V.4 — детальная последовательность выпуска VLESS-клиента
+%% Источник правды: internal/handlers/xray.go (Issue), internal/services/xray/service.go (IssueClient),
+%%                  internal/middleware/jwt.go (JWTAuth + RequireRole),
+%%                  internal/services/xray/{config.go, reload.go, subscription.go},
+%%                  internal/services/audit.go (Auditor.Log).
+%% Версия проекта: a5426e9
+sequenceDiagram
+    autonumber
+    actor A as Администратор
+    participant W as WebUI
+    participant JWT as JWTAuth middleware
+    participant RR as RequireRole("admin")
+    participant H as XrayHandler.Issue
+    participant SVC as xray.Service.IssueClient
+    participant Q as db.Queries (PostgreSQL)
+    participant CM as ConfigManager
+    participant RL as Reloader (docker.sock)
+    participant XR as XRay-core
+    participant SB as SubscriptionBuilder
+    participant AU as Auditor
+
+    A->>W: Клик «Выпустить» в диалоге
+    W->>JWT: POST /api/v1/xray/clients/issue/:user_id<br/>Authorization: Bearer <JWT>
+    JWT->>Q: GetUserByID(claims.sub)
+    Q-->>JWT: User{role=admin, status=active}
+    JWT->>RR: c.Next()
+    RR->>H: c.Next() (роль совпала)
+    H->>SVC: IssueClient(ctx, userID, actor=username)
+
+    SVC->>Q: GetUserByID(userID)
+    Q-->>SVC: User
+    SVC->>Q: GetXrayClientByUserID(userID)
+    Q-->>SVC: ErrNoRows (активного клиента нет)
+    Note over SVC: clientUUID := uuid.New()<br/>token := generateToken(32)
+
+    SVC->>Q: CreateXrayClient(client_uuid, flow, email, short_id, sub_token)
+    Q-->>SVC: db.XrayClient{ id, ... }
+
+    SVC->>CM: AddClient({id: clientUUID, email, flow})
+    CM->>CM: read+modify xray/config.json под mu.Lock()
+    CM-->>SVC: ok
+
+    alt config.json не записать
+        CM-->>SVC: error
+        SVC->>SVC: rollback: RevokeXrayClient + RemoveClientByID
+        SVC-->>H: error «update xray config»
+        H-->>W: 500 Internal Error
+    end
+
+    SVC->>RL: Restart(ctx) → POST /containers/xray/restart?t=2
+    RL->>XR: docker API restart
+    XR-->>RL: 204 No Content
+    RL-->>SVC: ok
+
+    alt контейнер не перезапустился
+        RL-->>SVC: error «docker restart»
+        SVC->>SVC: rollback: RevokeXrayClient + RemoveClientByID
+        SVC-->>H: error «reload xray»
+        H-->>W: 500 Internal Error
+    end
+
+    SVC->>AU: Log({event_type=client_created, target=userID, details={client_id, client_uuid, email}})
+    AU->>Q: GetNextAuditSeq()
+    Q-->>AU: seq
+    AU->>Q: CreateAuditEvent(event_id="evt-YYYY-NNNNNN", ...)
+    Q-->>AU: ok
+    SVC-->>H: db.XrayClient
+
+    H->>SB: BuildURLForClient(client, username)
+    SB-->>H: vless://uuid@host:port?security=reality&pbk=...&sni=...&sid=...&fp=chrome&flow=...#name
+    H-->>W: 201 Created { client: {...}, url, subscription_token }
+    W-->>A: Диалог с QR и кнопкой «Скопировать URL»
